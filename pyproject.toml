@@ -1,0 +1,43 @@
+[project]
+name = "anthracycline-monitor"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "chenpipi430", email = "chenpipi430@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.165.2",
+    "pandas>=3.1.2",
+    "requests>=2.34.2",
+    "sqlalchemy>=2.1.10",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+anthracycline-monitor = "anthracycline_monitor:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.fastapi]
+entrypoint = "anthracycline_monitor.main:app"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
