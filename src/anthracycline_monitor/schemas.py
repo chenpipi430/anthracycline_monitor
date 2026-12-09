@@ -5,16 +5,19 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+RiskLevel = Literal["SAFE", "MODERATE", "HIGH", "CRITICAL"]
+
 
 # --- Patient Schemas ---
 class PatientCreate(BaseModel):
     """Payload for creating a new patient."""
 
-    patient_id: str = Field(..., min_length=1, examples=["P006"])
+    patient_id: str = Field(..., min_length=1, examples=["P007"])
     name: str = Field(..., min_length=1, examples=["林小明"])
     age: int = Field(..., gt=0, le=120, examples=[55])
     sex: Literal["M", "F"] = Field(..., examples=["M"])
-    custom_warning_limit: float | None = Field(default=None, gt=0)
+    custom_moderate_limit: float | None = Field(default=None, gt=0)
+    custom_high_limit: float | None = Field(default=None, gt=0)
     custom_max_limit: float | None = Field(default=None, gt=0)
     risk_note: str | None = None
 
@@ -23,7 +26,8 @@ class PatientUpdate(BaseModel):
     """Payload for updating patient age or personalized risk thresholds."""
 
     age: int | None = Field(default=None, gt=0, le=120)
-    custom_warning_limit: float | None = Field(default=None, gt=0)
+    custom_moderate_limit: float | None = Field(default=None, gt=0)
+    custom_high_limit: float | None = Field(default=None, gt=0)
     custom_max_limit: float | None = Field(default=None, gt=0)
     risk_note: str | None = None
 
@@ -37,7 +41,8 @@ class PatientResponse(BaseModel):
     name: str
     age: int
     sex: str
-    custom_warning_limit: float | None
+    custom_moderate_limit: float | None
+    custom_high_limit: float | None
     custom_max_limit: float | None
     risk_note: str | None
 
@@ -46,7 +51,7 @@ class PatientResponse(BaseModel):
 class MeasurementCreate(BaseModel):
     """Payload for recording a new height/weight measurement."""
 
-    measured_date: date = Field(..., examples=["2026-12-08"])
+    measured_date: date = Field(..., examples=["2026-12-09"])
     height_cm: float = Field(..., gt=0, le=250, examples=[168.0])
     weight_kg: float = Field(..., gt=0, le=300, examples=[65.0])
     formula: Literal["Mosteller", "DuBois"] = "Mosteller"
@@ -73,7 +78,8 @@ class DrugRuleCreate(BaseModel):
     drug_code: str = Field(..., min_length=1, max_length=16, examples=["EPI"])
     drug_name: str = Field(..., min_length=1, examples=["Epirubicin"])
     equiv_factor: float = Field(..., gt=0, examples=[0.67])
-    warning_limit: float = Field(default=440.0, gt=0)
+    moderate_limit: float = Field(default=250.0, gt=0)
+    high_limit: float = Field(default=400.0, gt=0)
     max_limit: float = Field(default=550.0, gt=0)
 
 
@@ -85,7 +91,8 @@ class DrugRuleResponse(BaseModel):
     drug_code: str
     drug_name: str
     equiv_factor: float
-    warning_limit: float
+    moderate_limit: float
+    high_limit: float
     max_limit: float
 
 
@@ -102,7 +109,7 @@ class AdministrationCreate(BaseModel):
     """Payload for committing an actual administration record."""
 
     drug_code: str = Field(..., min_length=1, examples=["DOX"])
-    admin_date: date = Field(..., examples=["2026-12-08"])
+    admin_date: date = Field(..., examples=["2026-12-09"])
     dose_mg: float = Field(..., gt=0, examples=[100.0])
     force_override: bool = False
 
@@ -135,14 +142,16 @@ class TimelinePoint(BaseModel):
 
 
 class RiskAssessmentResponse(BaseModel):
-    """Clinical risk evaluation result."""
+    """Clinical risk evaluation result with actionable monitoring advice."""
 
     cumulative_dose: float
-    warning_limit: float
+    moderate_limit: float
+    high_limit: float
     max_limit: float
-    risk_level: Literal["SAFE", "WARNING", "HIGH"]
+    risk_level: RiskLevel
     utilization_pct: float
     remaining_dose: float
+    monitoring_recommendation: str
 
 
 class DoseSimulationResponse(BaseModel):
@@ -184,10 +193,12 @@ class DashboardPatientItem(BaseModel):
     bsa_warning: str | None
     administration_count: int
     cumulative_dose: float
-    warning_limit: float
+    moderate_limit: float
+    high_limit: float
     max_limit: float
-    risk_level: Literal["SAFE", "WARNING", "HIGH"]
+    risk_level: RiskLevel
     utilization_pct: float
+    monitoring_recommendation: str
     risk_note: str | None
 
 

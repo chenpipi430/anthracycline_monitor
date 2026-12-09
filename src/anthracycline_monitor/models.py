@@ -15,7 +15,8 @@ class Patient(Base):
     name: Mapped[str]
     age: Mapped[int]
     sex: Mapped[str]
-    custom_warning_limit: Mapped[float | None] = mapped_column(default=None)
+    custom_moderate_limit: Mapped[float | None] = mapped_column(default=None)
+    custom_high_limit: Mapped[float | None] = mapped_column(default=None)
     custom_max_limit: Mapped[float | None] = mapped_column(default=None)
     risk_note: Mapped[str | None] = mapped_column(default=None)
 
@@ -42,7 +43,8 @@ class DrugRule(Base):
     drug_code: Mapped[str] = mapped_column(primary_key=True)
     drug_name: Mapped[str]
     equiv_factor: Mapped[float]
-    warning_limit: Mapped[float] = mapped_column(default=440.0)
+    moderate_limit: Mapped[float] = mapped_column(default=250.0)
+    high_limit: Mapped[float] = mapped_column(default=400.0)
     max_limit: Mapped[float] = mapped_column(default=550.0)
 
 

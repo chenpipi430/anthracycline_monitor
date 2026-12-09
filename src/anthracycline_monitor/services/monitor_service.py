@@ -57,8 +57,10 @@ def _generate_next_id(existing_ids: list[str], prefix: str) -> str:
 def _build_patient_override(patient: Patient) -> dict[str, float]:
     """Extract non-null personalized threshold overrides for ChainMap."""
     override: dict[str, float] = {}
-    if patient.custom_warning_limit is not None:
-        override["warning_limit"] = patient.custom_warning_limit
+    if patient.custom_moderate_limit is not None:
+        override["moderate_limit"] = patient.custom_moderate_limit
+    if patient.custom_high_limit is not None:
+        override["high_limit"] = patient.custom_high_limit
     if patient.custom_max_limit is not None:
         override["max_limit"] = patient.custom_max_limit
     return override
@@ -136,7 +138,8 @@ def create_drug_rule(db: Session, payload: DrugRuleCreate) -> DrugRule:
 
     resolve_risk_thresholds(
         hospital_policy={
-            "warning_limit": payload.warning_limit,
+            "moderate_limit": payload.moderate_limit,
+            "high_limit": payload.high_limit,
             "max_limit": payload.max_limit,
         }
     )
@@ -145,7 +148,8 @@ def create_drug_rule(db: Session, payload: DrugRuleCreate) -> DrugRule:
         drug_code=code,
         drug_name=payload.drug_name.strip(),
         equiv_factor=payload.equiv_factor,
-        warning_limit=payload.warning_limit,
+        moderate_limit=payload.moderate_limit,
+        high_limit=payload.high_limit,
         max_limit=payload.max_limit,
     )
     db.add(rule)
@@ -191,21 +195,22 @@ def create_patient(db: Session, payload: PatientCreate) -> Patient:
         raise DuplicateResourceError(f"Patient '{clean_id}' already exists.")
 
     override: dict[str, float] = {}
-    if payload.custom_warning_limit is not None:
-        override["warning_limit"] = payload.custom_warning_limit
+    if payload.custom_moderate_limit is not None:
+        override["moderate_limit"] = payload.custom_moderate_limit
+    if payload.custom_high_limit is not None:
+        override["high_limit"] = payload.custom_high_limit
     if payload.custom_max_limit is not None:
         override["max_limit"] = payload.custom_max_limit
 
-    resolve_risk_thresholds(
-    patient_override=override,
-    patient_age=payload.age,
-)
+    resolve_risk_thresholds(patient_override=override, patient_age=payload.age)
+
     patient = Patient(
         patient_id=clean_id,
         name=payload.name.strip(),
         age=payload.age,
         sex=payload.sex,
-        custom_warning_limit=payload.custom_warning_limit,
+        custom_moderate_limit=payload.custom_moderate_limit,
+        custom_high_limit=payload.custom_high_limit,
         custom_max_limit=payload.custom_max_limit,
         risk_note=payload.risk_note,
     )
@@ -226,18 +231,19 @@ def update_patient(
 
     if "age" in update_data and update_data["age"] is not None:
         patient.age = update_data["age"]
-    if "custom_warning_limit" in update_data:
-        patient.custom_warning_limit = update_data["custom_warning_limit"]
+    if "custom_moderate_limit" in update_data:
+        patient.custom_moderate_limit = update_data["custom_moderate_limit"]
+    if "custom_high_limit" in update_data:
+        patient.custom_high_limit = update_data["custom_high_limit"]
     if "custom_max_limit" in update_data:
         patient.custom_max_limit = update_data["custom_max_limit"]
     if "risk_note" in update_data:
         patient.risk_note = update_data["risk_note"]
 
-    # Validate final threshold consistency via ChainMap
     resolve_risk_thresholds(
-    patient_override=_build_patient_override(patient),
-    patient_age=patient.age,
-)
+        patient_override=_build_patient_override(patient),
+        patient_age=patient.age,
+    )
 
     db.commit()
     db.refresh(patient)
@@ -336,8 +342,8 @@ def get_patient_summary(
 
     profile, rows = _build_dose_profile(db, patient_id)
     thresholds = resolve_risk_thresholds(
-    patient_override=_build_patient_override(patient),
-    patient_age=patient.age,
+        patient_override=_build_patient_override(patient),
+        patient_age=patient.age,
     )
     assessment = evaluate_risk(profile.total_equiv_dose, thresholds=thresholds)
 
@@ -404,17 +410,17 @@ def simulate_planned_dose(
         bsa_used=latest.bsa,
         equiv_dose_mg_m2=equiv_dose,
     )
-    # 使用 Dunder Method (__add__) 產生預測物件，完全不影響原歷史資料
     projected_profile = current_profile + planned_record
 
     thresholds = resolve_risk_thresholds(
-    patient_override=_build_patient_override(patient),
-    patient_age=patient.age,
-    hospital_policy={
-        "warning_limit": drug.warning_limit,
-        "max_limit": drug.max_limit,
-    },
-)
+        patient_override=_build_patient_override(patient),
+        patient_age=patient.age,
+        hospital_policy={
+            "moderate_limit": drug.moderate_limit,
+            "high_limit": drug.high_limit,
+            "max_limit": drug.max_limit,
+        },
+    )
     current_eval = evaluate_risk(
         current_profile.total_equiv_dose,
         thresholds=thresholds,
@@ -434,7 +440,7 @@ def simulate_planned_dose(
         "bsa_warning": bsa_warning,
         "current_assessment": current_eval,
         "projected_assessment": projected_eval,
-        "exceeds_max_limit": projected_eval["risk_level"] == "HIGH",
+        "exceeds_max_limit": projected_eval["risk_level"] == "CRITICAL",
         "profile_summary": str(projected_profile),
     }
 
@@ -547,10 +553,12 @@ def get_dashboard_summary(
                 "bsa_warning": bsa_warning,
                 "administration_count": len(profile),
                 "cumulative_dose": assessment["cumulative_dose"],
-                "warning_limit": assessment["warning_limit"],
+                "moderate_limit": assessment["moderate_limit"],
+                "high_limit": assessment["high_limit"],
                 "max_limit": assessment["max_limit"],
                 "risk_level": assessment["risk_level"],
                 "utilization_pct": assessment["utilization_pct"],
+                "monitoring_recommendation": assessment["monitoring_recommendation"],
                 "risk_note": patient.risk_note,
             }
         )

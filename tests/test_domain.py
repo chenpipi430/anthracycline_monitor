@@ -159,65 +159,67 @@ def test_profile_str_and_repr(sample_profile: CumulativeDoseProfile) -> None:
     assert repr(sample_profile).startswith("CumulativeDoseProfile(")
 
 
-# --- ChainMap 4 層門檻、70 歲規則與風險分級測試 ---
+# --- ChainMap 4 層門檻、250 / 400 / 550 / 450 四級風險與建議測試 ---
 def test_chainmap_patient_override_beats_elderly_policy() -> None:
-    """Patient override (250) must still take precedence over age >= 70 (450)."""
+    """Patient override (250 max) takes precedence and scales lower tiers."""
     thresholds = resolve_risk_thresholds(
-        patient_override={"max_limit": 250.0, "warning_limit": 200.0},
+        patient_override={"high_limit": 200.0, "max_limit": 250.0},
         patient_age=75,
-        hospital_policy={"max_limit": 550.0, "warning_limit": 440.0},
+        hospital_policy={
+            "moderate_limit": 250.0,
+            "high_limit": 400.0,
+            "max_limit": 550.0,
+        },
     )
-    assert thresholds == {"warning_limit": 200.0, "max_limit": 250.0}
+    assert thresholds == {
+        "moderate_limit": 150.0,
+        "high_limit": 200.0,
+        "max_limit": 250.0,
+    }
 
 
 @pytest.mark.parametrize(
-    ("age", "expected_warning", "expected_max"),
+    ("age", "expected_max"),
     [
-        (69, 440.0, 550.0),
-        (70, 360.0, 450.0),
-        (82, 360.0, 450.0),
+        (69, 550.0),
+        (70, 450.0),
+        (82, 450.0),
     ],
 )
-def test_chainmap_elderly_age_cutoff(
-    age: int,
-    expected_warning: float,
-    expected_max: float,
-) -> None:
-    """Patients aged >= 70 automatically switch from 550 to 450 mg/m^2 limit."""
-    thresholds = resolve_risk_thresholds(
-        patient_age=age,
-        hospital_policy={"warning_limit": 440.0, "max_limit": 550.0},
-    )
+def test_chainmap_elderly_age_cutoff(age: int, expected_max: float) -> None:
+    """Age >= 70 lowers max_limit to 450 while inheriting 250 / 400 tiers."""
+    thresholds = resolve_risk_thresholds(patient_age=age)
     assert thresholds == {
-        "warning_limit": expected_warning,
+        "moderate_limit": 250.0,
+        "high_limit": 400.0,
         "max_limit": expected_max,
     }
 
 
-def test_chainmap_partial_override_falls_back_to_vgh_default() -> None:
-    """Unspecified keys fall back to VGH default (550 mg/m^2)."""
-    thresholds = resolve_risk_thresholds(
-        patient_override={"warning_limit": 300.0},
-    )
-    assert thresholds == {"warning_limit": 300.0, "max_limit": 550.0}
+def test_chainmap_rejects_inverted_thresholds() -> None:
+    """Explicitly setting moderate_limit >= high_limit must raise error."""
+    with pytest.raises(InvalidClinicalValueError):
+        resolve_risk_thresholds(patient_override={"moderate_limit": 420.0})
 
 
 @pytest.mark.parametrize(
     ("cumulative_dose", "expected_level"),
     [
         (0.0, "SAFE"),
-        (439.9, "SAFE"),
-        (440.0, "WARNING"),
-        (549.9, "WARNING"),
-        (550.0, "HIGH"),
-        (600.0, "HIGH"),
+        (249.9, "SAFE"),
+        (250.0, "MODERATE"),
+        (399.9, "MODERATE"),
+        (400.0, "HIGH"),
+        (549.9, "HIGH"),
+        (550.0, "CRITICAL"),
+        (600.0, "CRITICAL"),
     ],
 )
-def test_evaluate_risk_vgh_standard_boundaries(
+def test_evaluate_risk_vgh_4tier_boundaries(
     cumulative_dose: float,
     expected_level: str,
 ) -> None:
-    """Test risk level transitions at VGH standard boundaries (440 / 550)."""
+    """Test 4-tier transitions at 250 / 400 / 550 clinical boundaries."""
     assessment = evaluate_risk(cumulative_dose=cumulative_dose)
     assert assessment["risk_level"] == expected_level
 
@@ -225,23 +227,35 @@ def test_evaluate_risk_vgh_standard_boundaries(
 @pytest.mark.parametrize(
     ("cumulative_dose", "expected_level"),
     [
-        (359.9, "SAFE"),
-        (360.0, "WARNING"),
-        (449.9, "WARNING"),
-        (450.0, "HIGH"),
+        (249.9, "SAFE"),
+        (250.0, "MODERATE"),
+        (400.0, "HIGH"),
+        (449.9, "HIGH"),
+        (450.0, "CRITICAL"),
     ],
 )
-def test_evaluate_risk_elderly_boundaries(
+def test_evaluate_risk_elderly_4tier_boundaries(
     cumulative_dose: float,
     expected_level: str,
 ) -> None:
-    """Test risk transitions for patients aged >= 70 (360 / 450)."""
+    """Test 4-tier transitions for patients aged >= 70 (250 / 400 / 450)."""
     elderly_limits = resolve_risk_thresholds(patient_age=70)
     assessment = evaluate_risk(
         cumulative_dose=cumulative_dose,
         thresholds=elderly_limits,
     )
     assert assessment["risk_level"] == expected_level
+
+
+def test_monitoring_recommendations_match_clinical_milestones() -> None:
+    """Verify clinical guidance at 250 (LVEF/GLS) and 400 (50 mg/m^2 + Dexrazoxane)."""
+    moderate = evaluate_risk(cumulative_dose=260.0)
+    high = evaluate_risk(cumulative_dose=420.0)
+
+    assert "LVEF" in str(moderate["monitoring_recommendation"])
+    assert "GLS" in str(moderate["monitoring_recommendation"])
+    assert "50 mg/m²" in str(high["monitoring_recommendation"])
+    assert "Dexrazoxane" in str(high["monitoring_recommendation"])
 
 
 def test_evaluate_risk_preserves_metadata_via_wraps() -> None:
@@ -251,9 +265,9 @@ def test_evaluate_risk_preserves_metadata_via_wraps() -> None:
 
 
 def test_summarize_risk_distribution() -> None:
-    """Test Counter aggregation includes zero counts for missing levels."""
-    summary = summarize_risk_distribution(["SAFE", "HIGH", "SAFE"])
-    assert summary == {"SAFE": 2, "WARNING": 0, "HIGH": 1}
+    """Test Counter aggregation across all 4 risk tiers."""
+    summary = summarize_risk_distribution(["SAFE", "MODERATE", "CRITICAL", "SAFE"])
+    assert summary == {"SAFE": 2, "MODERATE": 1, "HIGH": 0, "CRITICAL": 1}
 
 
 def test_group_doses_by_patient(sample_record: DoseRecord) -> None:

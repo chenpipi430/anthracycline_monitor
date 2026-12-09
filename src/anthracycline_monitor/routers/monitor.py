@@ -27,6 +27,7 @@ from anthracycline_monitor.schemas import (
     PatientResponse,
     PatientSummaryResponse,
     PatientUpdate,
+    RiskLevel,
 )
 from anthracycline_monitor.services import monitor_service
 
@@ -40,7 +41,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 @router.get("/dashboard/summary", response_model=DashboardSummaryResponse)
 def get_dashboard_summary(
     db: DbSession,
-    risk_level: Literal["SAFE", "WARNING", "HIGH"] | None = None,
+    risk_level: RiskLevel | None = None,
 ):
     """Return cohort risk distribution and patient monitoring table."""
     return monitor_service.get_dashboard_summary(db, risk_level=risk_level)
