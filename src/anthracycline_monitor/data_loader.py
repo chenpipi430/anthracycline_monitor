@@ -5,7 +5,8 @@ from datetime import date, timedelta
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from anthracycline_monitor.database import Base, SessionLocal, engine
+from anthracycline_monitor.core.database import Base, SessionLocal, engine
+from anthracycline_monitor.core.security import hash_password
 from anthracycline_monitor.domain import (
     MostellerCalculator,
     calculate_equivalent_dose,
@@ -15,6 +16,7 @@ from anthracycline_monitor.models import (
     BodyMeasurement,
     DrugRule,
     Patient,
+    UserAccount,
 )
 
 
@@ -25,6 +27,25 @@ def seed_database(db: Session, reset: bool = True) -> None:
         db.execute(delete(BodyMeasurement))
         db.execute(delete(Patient))
         db.execute(delete(DrugRule))
+        db.execute(delete(UserAccount))
+
+        users = [
+            UserAccount(
+                username="dr_chen",
+                password_hash=hash_password("123456"),
+                display_name="陳醫師",
+                role="腫瘤內科主治醫師",
+                department="血液腫瘤科",
+            ),
+            UserAccount(
+                username="pharm_lin",
+                password_hash=hash_password("123456"),
+                display_name="林藥師",
+                role="化療專責藥師",
+                department="臨床藥學部",
+            ),
+        ]
+        db.add_all(users)
         db.commit()
 
     today = date.today()

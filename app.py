@@ -195,9 +195,7 @@ with tab1:
 
             st.subheader("高關注個案臨床處置建議")
             priority_rows = [
-                r
-                for r in rows
-                if r["risk_level"] in ("CRITICAL", "HIGH", "MODERATE")
+                r for r in rows if r["risk_level"] in ("CRITICAL", "HIGH", "MODERATE")
             ]
             if not priority_rows:
                 st.success("目前清單內無中度以上風險病人。")
@@ -454,8 +452,7 @@ with tab3:
                 "給藥後預計累積",
                 f"{proj['cumulative_dose']:.2f} mg/m²",
                 delta=(
-                    f"上限 {proj['max_limit']:.0f} mg/m² "
-                    f"({proj['utilization_pct']}%)"
+                    f"上限 {proj['max_limit']:.0f} mg/m² ({proj['utilization_pct']}%)"
                 ),
                 delta_color="inverse" if sim_data["exceeds_max_limit"] else "normal",
             )
@@ -485,9 +482,7 @@ with tab4:
         if not all_patients:
             st.info("尚無病人可登錄體位。")
         else:
-            bsa_pmap = {
-                format_patient_option(p): p["patient_id"] for p in all_patients
-            }
+            bsa_pmap = {format_patient_option(p): p["patient_id"] for p in all_patients}
             bsa_plabel = st.selectbox(
                 "選擇病人",
                 list(bsa_pmap.keys()),
@@ -516,7 +511,9 @@ with tab4:
                         step=0.5,
                     )
                 with c4:
-                    formula = st.selectbox("BSA 計算公式 (ABC)", ["Mosteller", "DuBois"])
+                    formula = st.selectbox(
+                        "BSA 計算公式 (ABC)", ["Mosteller", "DuBois"]
+                    )
 
                 submit_bsa = st.form_submit_button("計算並儲存 BSA")
 
@@ -688,9 +685,7 @@ with tab4:
         if not all_patients:
             st.info("尚無病人可刪除。")
         else:
-            del_pmap = {
-                format_patient_option(p): p["patient_id"] for p in all_patients
-            }
+            del_pmap = {format_patient_option(p): p["patient_id"] for p in all_patients}
             del_label = st.selectbox(
                 "選擇要刪除的病人",
                 list(del_pmap.keys()),
