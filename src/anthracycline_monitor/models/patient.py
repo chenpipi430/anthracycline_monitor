@@ -1,9 +1,12 @@
 """SQLAlchemy ORM models for patients and BSA body measurements."""
 
+from datetime import date
+
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from anthracycline_monitor.core.database import Base
+from anthracycline_monitor.domain import calculate_age
 
 
 class Patient(Base):
@@ -13,12 +16,17 @@ class Patient(Base):
 
     patient_id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str]
-    age: Mapped[int]
+    birth_date: Mapped[str]
     sex: Mapped[str]
     custom_moderate_limit: Mapped[float | None] = mapped_column(default=None)
     custom_high_limit: Mapped[float | None] = mapped_column(default=None)
     custom_max_limit: Mapped[float | None] = mapped_column(default=None)
     risk_note: Mapped[str | None] = mapped_column(default=None)
+
+    @property
+    def age(self) -> int:
+        """Dynamically compute current completed age from birth_date."""
+        return calculate_age(date.fromisoformat(self.birth_date))
 
 
 class BodyMeasurement(Base):

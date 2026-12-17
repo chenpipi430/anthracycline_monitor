@@ -6,7 +6,7 @@ from anthracycline_monitor.core.database import Base
 
 
 class UserAccount(Base):
-    """Authenticated clinician or pharmacist account."""
+    """Authenticated physician or system administrator account."""
 
     __tablename__ = "users"
 
@@ -14,4 +14,5 @@ class UserAccount(Base):
     password_hash: Mapped[str]
     display_name: Mapped[str]
     role: Mapped[str]
+    role_code: Mapped[str] = mapped_column(default="physician")
     department: Mapped[str]

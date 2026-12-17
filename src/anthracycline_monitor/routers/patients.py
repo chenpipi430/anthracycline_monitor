@@ -4,7 +4,11 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from anthracycline_monitor.core.dependencies import DbSession, get_current_user
+from anthracycline_monitor.core.dependencies import (
+    DbSession,
+    PhysicianUser,
+    get_current_user,
+)
 from anthracycline_monitor.schemas import (
     MeasurementCreate,
     MeasurementResponse,
@@ -38,8 +42,12 @@ def list_patients(
 
 
 @router.post("", response_model=PatientResponse, status_code=201)
-def create_patient(payload: PatientCreate, db: DbSession):
-    """Register a new patient."""
+def create_patient(
+    payload: PatientCreate,
+    _physician: PhysicianUser,
+    db: DbSession,
+):
+    """Register a new patient (physician only)."""
     return patient_service.create_patient(db, payload)
 
 
@@ -50,15 +58,29 @@ def get_patient(patient_id: str, db: DbSession):
 
 
 @router.patch("/{patient_id}", response_model=PatientResponse)
-def update_patient(patient_id: str, payload: PatientUpdate, db: DbSession):
-    """Update patient age or personalized threshold overrides."""
-    return patient_service.update_patient(db, patient_id, payload)
+def update_patient(
+    patient_id: str,
+    payload: PatientUpdate,
+    physician: PhysicianUser,
+    db: DbSession,
+):
+    """Update patient birth_date or personalized thresholds (physician only)."""
+    return patient_service.update_patient(
+        db=db,
+        patient_id=patient_id,
+        payload=payload,
+        actor=physician,
+    )
 
 
 @router.delete("/{patient_id}", status_code=204)
-def delete_patient(patient_id: str, db: DbSession) -> None:
-    """Cascade-delete a patient and all associated clinical records."""
-    patient_service.delete_patient_cascade(db, patient_id)
+def delete_patient(
+    patient_id: str,
+    physician: PhysicianUser,
+    db: DbSession,
+) -> None:
+    """Delete a patient without administration history (physician only)."""
+    patient_service.delete_patient_cascade(db, patient_id, actor=physician)
 
 
 @router.get(
@@ -78,7 +100,8 @@ def list_measurements(patient_id: str, db: DbSession):
 def create_measurement(
     patient_id: str,
     payload: MeasurementCreate,
+    _physician: PhysicianUser,
     db: DbSession,
 ):
-    """Record height/weight and compute BSA via Mosteller or DuBois."""
+    """Record height/weight and compute BSA (physician only)."""
     return patient_service.create_measurement(db, patient_id, payload)

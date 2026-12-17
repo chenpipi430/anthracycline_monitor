@@ -48,6 +48,16 @@ def revoke_session_token(token: str) -> None:
     _ACTIVE_SESSIONS.pop(token, None)
 
 
+def revoke_all_user_sessions(username: str) -> int:
+    """Invalidate every active bearer token belonging to a given user."""
+    tokens_to_remove = [
+        token for token, owner in _ACTIVE_SESSIONS.items() if owner == username
+    ]
+    for token in tokens_to_remove:
+        _ACTIVE_SESSIONS.pop(token, None)
+    return len(tokens_to_remove)
+
+
 def issue_sso_code(
     username: str,
     ttl_seconds: int = SSO_CODE_TTL_SECONDS,

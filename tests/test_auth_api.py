@@ -82,3 +82,49 @@ def test_logout_revokes_token(
 
     me_resp = client.get(f"{API_V1_PREFIX}/auth/me", headers=auth_headers)
     assert me_resp.status_code == 401
+
+
+def test_sso_launch_cookie_and_logout_redirect(
+    client: TestClient,
+    auth_headers: dict[str, str],
+) -> None:
+    """SSO launch sets HttpOnly cookie, redirects cleanly, and logout revokes it."""
+    code_resp = client.post(
+        f"{API_V1_PREFIX}/auth/sso-code",
+        headers=auth_headers,
+    )
+    code = code_resp.json()["code"]
+
+    launch_resp = client.get(
+        f"{API_V1_PREFIX}/auth/sso-launch",
+        params={"code": code},
+        follow_redirects=False,
+    )
+    assert launch_resp.status_code == 302
+    assert launch_resp.headers["location"] == "http://127.0.0.1:8501"
+    session_cookie = launch_resp.cookies.get("cdss_session")
+    assert session_cookie is not None
+
+    # Replay of the same SSO code must be rejected
+    replay_resp = client.get(
+        f"{API_V1_PREFIX}/auth/sso-launch",
+        params={"code": code},
+        follow_redirects=False,
+    )
+    assert replay_resp.status_code == 401
+
+    # Logout endpoint revokes token and redirects to login page
+    client.cookies.set("cdss_session", session_cookie)
+    logout_resp = client.get(
+        f"{API_V1_PREFIX}/auth/sso-logout",
+        follow_redirects=False,
+    )
+    assert logout_resp.status_code == 302
+    assert logout_resp.headers["location"] == "/web/login.html"
+
+    # Revoked token can no longer access protected endpoints
+    me_resp = client.get(
+        f"{API_V1_PREFIX}/auth/me",
+        headers={"Authorization": f"Bearer {session_cookie}"},
+    )
+    assert me_resp.status_code == 401

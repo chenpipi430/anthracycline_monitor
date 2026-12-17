@@ -34,14 +34,25 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     Base.metadata.create_all(bind=test_engine)
 
     with TestingSession() as seed_db:
-        seed_db.add(
-            UserAccount(
-                username="dr_chen",
-                password_hash=hash_password("123456"),
-                display_name="陳醫師",
-                role="腫瘤內科主治醫師",
-                department="血液腫瘤科",
-            )
+        seed_db.add_all(
+            [
+                UserAccount(
+                    username="dr_chen",
+                    password_hash=hash_password("123456"),
+                    display_name="陳醫師",
+                    role="腫瘤內科主治醫師",
+                    role_code="physician",
+                    department="血液腫瘤科",
+                ),
+                UserAccount(
+                    username="admin_sys",
+                    password_hash=hash_password("123456"),
+                    display_name="系統管理員",
+                    role="資訊系統管理員",
+                    role_code="admin",
+                    department="資訊部",
+                ),
+            ]
         )
         seed_db.commit()
 
@@ -65,10 +76,22 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
 
 @pytest.fixture()
 def auth_headers(client: TestClient) -> dict[str, str]:
-    """Log in as dr_chen and return Bearer authorization headers."""
+    """Log in as dr_chen (physician) and return Bearer authorization headers."""
     resp = client.post(
         f"{API_V1_PREFIX}/auth/login",
         json={"username": "dr_chen", "password": "123456"},
+    )
+    assert resp.status_code == 200
+    token = resp.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def admin_headers(client: TestClient) -> dict[str, str]:
+    """Log in as admin_sys (admin) and return Bearer authorization headers."""
+    resp = client.post(
+        f"{API_V1_PREFIX}/auth/login",
+        json={"username": "admin_sys", "password": "123456"},
     )
     assert resp.status_code == 200
     token = resp.json()["access_token"]

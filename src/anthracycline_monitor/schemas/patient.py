@@ -11,7 +11,7 @@ class PatientCreate(BaseModel):
 
     patient_id: str = Field(..., min_length=1, examples=["P007"])
     name: str = Field(..., min_length=1, examples=["林小明"])
-    age: int = Field(..., gt=0, le=120, examples=[55])
+    birth_date: date = Field(..., examples=["1971-05-20"])
     sex: Literal["M", "F"] = Field(..., examples=["M"])
     custom_moderate_limit: float | None = Field(default=None, gt=0)
     custom_high_limit: float | None = Field(default=None, gt=0)
@@ -20,9 +20,9 @@ class PatientCreate(BaseModel):
 
 
 class PatientUpdate(BaseModel):
-    """Payload for updating patient age or personalized risk thresholds."""
+    """Payload for updating patient birth_date or personalized risk thresholds."""
 
-    age: int | None = Field(default=None, gt=0, le=120)
+    birth_date: date | None = None
     custom_moderate_limit: float | None = Field(default=None, gt=0)
     custom_high_limit: float | None = Field(default=None, gt=0)
     custom_max_limit: float | None = Field(default=None, gt=0)
@@ -30,12 +30,13 @@ class PatientUpdate(BaseModel):
 
 
 class PatientResponse(BaseModel):
-    """Serialized patient record."""
+    """Serialized patient record with dynamically computed age."""
 
     model_config = ConfigDict(from_attributes=True)
 
     patient_id: str
     name: str
+    birth_date: str
     age: int
     sex: str
     custom_moderate_limit: float | None

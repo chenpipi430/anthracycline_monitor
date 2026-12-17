@@ -1,8 +1,9 @@
 """FastAPI application assembly: exception handlers, API v1, and SSO portal."""
 
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -11,7 +12,7 @@ from anthracycline_monitor.core.database import Base, engine
 from anthracycline_monitor.core.exception_handlers import (
     register_exception_handlers,
 )
-from anthracycline_monitor.routers import auth, clinical, drugs, patients
+from anthracycline_monitor.routers import audit, auth, clinical, drugs, patients
 
 Base.metadata.create_all(bind=engine)
 
@@ -25,6 +26,22 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+
+
+@app.middleware("http")
+async def prevent_html_cache(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Prevent browsers from caching protected portal HTML pages."""
+    response = await call_next(request)
+    if request.url.path.startswith("/web") and request.url.path.endswith(".html"):
+        response.headers["Cache-Control"] = (
+            "no-store, no-cache, must-revalidate, max-age=0"
+        )
+        response.headers["Pragma"] = "no-cache"
+    return response
+
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 if FRONTEND_DIR.exists():
@@ -47,3 +64,4 @@ app.include_router(auth.router, prefix=API_V1_PREFIX)
 app.include_router(drugs.router, prefix=API_V1_PREFIX)
 app.include_router(patients.router, prefix=API_V1_PREFIX)
 app.include_router(clinical.router, prefix=API_V1_PREFIX)
+app.include_router(audit.router, prefix=API_V1_PREFIX)

@@ -73,3 +73,21 @@ def check_bsa_freshness(
             "建議重新量測身高體重後再確認劑量。"
         )
     return None
+
+
+def calculate_age(
+    birth_date: date,
+    reference_date: date | None = None,
+) -> int:
+    """Compute completed years of age from birth_date as of reference_date."""
+    ref = reference_date or date.today()
+    if birth_date > ref:
+        raise InvalidClinicalValueError("出生日期不可晚於今日。")
+    years = (
+        ref.year
+        - birth_date.year
+        - ((ref.month, ref.day) < (birth_date.month, birth_date.day))
+    )
+    if years <= 0 or years > 120:
+        raise InvalidClinicalValueError("計算出的病人年齡必須介於 1 至 120 歲之間。")
+    return years

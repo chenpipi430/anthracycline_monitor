@@ -1,0 +1,18 @@
+:root {
+    --color-primary: #24464c;
+    --color-primary-dark: #183136;
+    --color-accent: #3a666d;
+    --color-accent-soft: #e8efef;
+    --color-bg-page: #f6f3ec;
+    --color-bg-surface: #ffffff;
+    --color-text-main: #1f2421;
+    --color-text-muted: #5f6562;
+    --color-border: #e5dfd3;
+    --color-border-strong: #d5cdc0;
+    --color-danger-bg: #fef2f2;
+    --color-danger-text: #991b1b;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --shadow-card: 0 22px 50px rgba(31, 36, 33, 0.09);
+}

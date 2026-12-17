@@ -4,6 +4,7 @@ from anthracycline_monitor.domain.calculators import (
     BaseBSACalculator,
     DuBoisCalculator,
     MostellerCalculator,
+    calculate_age,
     calculate_equivalent_dose,
     check_bsa_freshness,
 )
@@ -13,6 +14,9 @@ from anthracycline_monitor.domain.dose_profile import (
     DoseRecord,
 )
 from anthracycline_monitor.domain.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    ClinicalConflictError,
     DoseLimitExceededError,
     DoseMonitorError,
     DuplicateResourceError,
@@ -31,7 +35,10 @@ from anthracycline_monitor.domain.risk_policy import (
 )
 
 __all__ = [
+    "AuthenticationError",
+    "AuthorizationError",
     "BaseBSACalculator",
+    "ClinicalConflictError",
     "CumulativeDoseProfile",
     "DEFAULT_THRESHOLDS",
     "DoseLimitExceededError",
@@ -46,6 +53,7 @@ __all__ = [
     "MostellerCalculator",
     "ResourceNotFoundError",
     "audit_clinical_calc",
+    "calculate_age",
     "calculate_equivalent_dose",
     "check_bsa_freshness",
     "evaluate_risk",

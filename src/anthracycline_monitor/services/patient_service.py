@@ -5,18 +5,26 @@ from sqlalchemy.orm import Session
 
 from anthracycline_monitor.domain import (
     BaseBSACalculator,
+    ClinicalConflictError,
     DuBoisCalculator,
     DuplicateResourceError,
     InvalidClinicalValueError,
     MostellerCalculator,
+    calculate_age,
     resolve_risk_thresholds,
 )
-from anthracycline_monitor.models import Administration, BodyMeasurement, Patient
+from anthracycline_monitor.models import (
+    Administration,
+    BodyMeasurement,
+    Patient,
+    UserAccount,
+)
 from anthracycline_monitor.schemas import (
     MeasurementCreate,
     PatientCreate,
     PatientUpdate,
 )
+from anthracycline_monitor.services import audit_service
 from anthracycline_monitor.services.common import (
     build_patient_override,
     generate_next_id,
@@ -35,20 +43,22 @@ def list_patients(
     min_age: int | None = None,
     max_age: int | None = None,
 ) -> list[Patient]:
-    """Query patients with optional sex and age filters."""
+    """Query patients with optional sex and dynamically computed age filters."""
     if min_age is not None and max_age is not None and min_age > max_age:
         raise InvalidClinicalValueError("min_age cannot be greater than max_age.")
 
     stmt = select(Patient)
     if sex is not None:
         stmt = stmt.where(Patient.sex == sex)
-    if min_age is not None:
-        stmt = stmt.where(Patient.age >= min_age)
-    if max_age is not None:
-        stmt = stmt.where(Patient.age <= max_age)
 
     stmt = stmt.order_by(Patient.patient_id)
-    return list(db.scalars(stmt).all())
+    patients = list(db.scalars(stmt).all())
+
+    if min_age is not None:
+        patients = [p for p in patients if p.age >= min_age]
+    if max_age is not None:
+        patients = [p for p in patients if p.age <= max_age]
+    return patients
 
 
 def get_patient(db: Session, patient_id: str) -> Patient:
@@ -62,6 +72,8 @@ def create_patient(db: Session, payload: PatientCreate) -> Patient:
     if db.get(Patient, clean_id) is not None:
         raise DuplicateResourceError(f"Patient '{clean_id}' already exists.")
 
+    computed_age = calculate_age(payload.birth_date)
+
     override: dict[str, float] = {}
     if payload.custom_moderate_limit is not None:
         override["moderate_limit"] = payload.custom_moderate_limit
@@ -70,12 +82,12 @@ def create_patient(db: Session, payload: PatientCreate) -> Patient:
     if payload.custom_max_limit is not None:
         override["max_limit"] = payload.custom_max_limit
 
-    resolve_risk_thresholds(patient_override=override, patient_age=payload.age)
+    resolve_risk_thresholds(patient_override=override, patient_age=computed_age)
 
     patient = Patient(
         patient_id=clean_id,
         name=payload.name.strip(),
-        age=payload.age,
+        birth_date=payload.birth_date.isoformat(),
         sex=payload.sex,
         custom_moderate_limit=payload.custom_moderate_limit,
         custom_high_limit=payload.custom_high_limit,
@@ -92,13 +104,20 @@ def update_patient(
     db: Session,
     patient_id: str,
     payload: PatientUpdate,
+    actor: UserAccount,
 ) -> Patient:
-    """Update patient age and/or personalized risk limits."""
+    """Update patient birth_date or personalized limits with audit logging."""
     patient = get_patient_or_raise(db, patient_id)
+    old_limits = (
+        patient.custom_moderate_limit,
+        patient.custom_high_limit,
+        patient.custom_max_limit,
+    )
     update_data = payload.model_dump(exclude_unset=True)
 
-    if "age" in update_data and update_data["age"] is not None:
-        patient.age = update_data["age"]
+    if "birth_date" in update_data and update_data["birth_date"] is not None:
+        calculate_age(update_data["birth_date"])
+        patient.birth_date = update_data["birth_date"].isoformat()
     if "custom_moderate_limit" in update_data:
         patient.custom_moderate_limit = update_data["custom_moderate_limit"]
     if "custom_high_limit" in update_data:
@@ -113,20 +132,43 @@ def update_patient(
         patient_age=patient.age,
     )
 
+    new_limits = (
+        patient.custom_moderate_limit,
+        patient.custom_high_limit,
+        patient.custom_max_limit,
+    )
+    if new_limits != old_limits:
+        audit_service.record_audit(
+            db,
+            actor=actor,
+            action="PATIENT_LIMIT_UPDATED",
+            target_type="PATIENT",
+            target_id=patient.patient_id,
+            detail=(f"更新個人化門檻 (中/高/上限)：{old_limits} -> {new_limits}"),
+        )
+
     db.commit()
     db.refresh(patient)
     return patient
 
 
-def delete_patient_cascade(db: Session, patient_id: str) -> None:
-    """Delete a patient along with all administrations and body measurements."""
+def delete_patient_cascade(
+    db: Session,
+    patient_id: str,
+    actor: UserAccount,
+) -> None:
+    """Delete an unused patient record; block deletion if administrations exist."""
     patient = get_patient_or_raise(db, patient_id)
 
-    admins = db.scalars(
-        select(Administration).where(Administration.patient_id == patient_id)
-    ).all()
-    for admin in admins:
-        db.delete(admin)
+    has_admin = db.scalars(
+        select(Administration.admin_id)
+        .where(Administration.patient_id == patient_id)
+        .limit(1)
+    ).first()
+    if has_admin is not None:
+        raise ClinicalConflictError(
+            f"病患 '{patient_id}' 已有歷史給藥紀錄，依病歷保存原則禁止刪除。"
+        )
 
     measurements = db.scalars(
         select(BodyMeasurement).where(BodyMeasurement.patient_id == patient_id)
@@ -134,7 +176,16 @@ def delete_patient_cascade(db: Session, patient_id: str) -> None:
     for measurement in measurements:
         db.delete(measurement)
 
+    patient_name = patient.name
     db.delete(patient)
+    audit_service.record_audit(
+        db,
+        actor=actor,
+        action="PATIENT_DELETED",
+        target_type="PATIENT",
+        target_id=patient_id,
+        detail=f"刪除尚無給藥史之病患檔案（{patient_name}）及其體位紀錄",
+    )
     db.commit()
 
 

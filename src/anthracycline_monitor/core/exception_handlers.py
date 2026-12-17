@@ -4,6 +4,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from anthracycline_monitor.domain import (
+    AuthenticationError,
+    AuthorizationError,
+    ClinicalConflictError,
     DoseLimitExceededError,
     DuplicateResourceError,
     InvalidClinicalValueError,
@@ -14,6 +17,20 @@ from anthracycline_monitor.domain import (
 
 def register_exception_handlers(app: FastAPI) -> None:
     """Register centralized domain-to-HTTP exception mappings on the app."""
+
+    @app.exception_handler(AuthenticationError)
+    async def handle_authentication_error(
+        _request: Request,
+        exc: AuthenticationError,
+    ) -> JSONResponse:
+        return JSONResponse(status_code=401, content={"detail": str(exc)})
+
+    @app.exception_handler(AuthorizationError)
+    async def handle_authorization_error(
+        _request: Request,
+        exc: AuthorizationError,
+    ) -> JSONResponse:
+        return JSONResponse(status_code=403, content={"detail": str(exc)})
 
     @app.exception_handler(InvalidClinicalValueError)
     async def handle_invalid_value(
@@ -40,6 +57,13 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_duplicate(
         _request: Request,
         exc: DuplicateResourceError,
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(ClinicalConflictError)
+    async def handle_clinical_conflict(
+        _request: Request,
+        exc: ClinicalConflictError,
     ) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 

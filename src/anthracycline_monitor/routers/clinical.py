@@ -4,10 +4,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from anthracycline_monitor.core.dependencies import DbSession, get_current_user
+from anthracycline_monitor.core.dependencies import (
+    DbSession,
+    PhysicianUser,
+    get_current_user,
+)
 from anthracycline_monitor.schemas import (
     AdministrationCreate,
     AdministrationResponse,
+    AdministrationVoidRequest,
     DashboardSummaryResponse,
     DoseSimulationRequest,
     DoseSimulationResponse,
@@ -52,10 +57,37 @@ def simulate_dose(
 def create_administration(
     patient_id: str,
     payload: AdministrationCreate,
+    physician: PhysicianUser,
     db: DbSession,
 ):
-    """Persist an administration record with HTTP 409 safety blocking."""
-    return clinical_service.create_administration(db, patient_id, payload)
+    """Persist an administration record with backdate, duplicate, and 409 guards."""
+    return clinical_service.create_administration(
+        db=db,
+        patient_id=patient_id,
+        payload=payload,
+        actor=physician,
+    )
+
+
+@router.post(
+    "/patients/{patient_id}/administrations/{admin_id}/void",
+    response_model=AdministrationResponse,
+)
+def void_administration(
+    patient_id: str,
+    admin_id: str,
+    payload: AdministrationVoidRequest,
+    physician: PhysicianUser,
+    db: DbSession,
+):
+    """Soft-void an erroneous or cancelled administration record."""
+    return clinical_service.void_administration(
+        db=db,
+        patient_id=patient_id,
+        admin_id=admin_id,
+        reason=payload.reason,
+        actor=physician,
+    )
 
 
 @router.get("/dashboard/summary", response_model=DashboardSummaryResponse)

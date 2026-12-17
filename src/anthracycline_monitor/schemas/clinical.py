@@ -25,13 +25,23 @@ class AdministrationCreate(BaseModel):
     """Payload for committing an actual administration record."""
 
     drug_code: str = Field(..., min_length=1, examples=["DOX"])
-    admin_date: date = Field(..., examples=["2026-12-10"])
+    admin_date: date = Field(..., examples=["2026-12-15"])
     dose_mg: float = Field(..., gt=0, examples=[100.0])
     force_override: bool = False
+    override_reason: str | None = Field(
+        default=None,
+        examples=["LVEF 正常且已併用 Dexrazoxane，經主治醫師評估繼續療程"],
+    )
+
+
+class AdministrationVoidRequest(BaseModel):
+    """Payload for voiding an existing administration record with a reason."""
+
+    reason: str = Field(..., min_length=2, examples=["病患當日發燒取消化療"])
 
 
 class AdministrationResponse(BaseModel):
-    """Serialized administration record."""
+    """Serialized administration record with override and void audit metadata."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -42,6 +52,12 @@ class AdministrationResponse(BaseModel):
     dose_mg: float
     bsa_used: float
     equiv_dose_mg_m2: float
+    status: str
+    ordered_by: str | None
+    override_reason: str | None
+    voided_by: str | None
+    void_reason: str | None
+    voided_at: str | None
 
 
 class TimelinePoint(BaseModel):
@@ -55,6 +71,12 @@ class TimelinePoint(BaseModel):
     bsa_used: float
     equiv_dose_mg_m2: float
     cumulative_dose_mg_m2: float
+    status: str
+    ordered_by: str | None
+    override_reason: str | None
+    voided_by: str | None
+    void_reason: str | None
+    voided_at: str | None
 
 
 class RiskAssessmentResponse(BaseModel):
@@ -103,6 +125,7 @@ class DashboardPatientItem(BaseModel):
 
     patient_id: str
     name: str
+    birth_date: str
     age: int
     sex: str
     latest_bsa: float | None

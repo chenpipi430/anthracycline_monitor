@@ -7,7 +7,7 @@ from anthracycline_monitor.core.database import Base
 
 
 class Administration(Base):
-    """Individual chemotherapy administration records."""
+    """Individual chemotherapy administration records with override and void fields."""
 
     __tablename__ = "administrations"
 
@@ -18,3 +18,9 @@ class Administration(Base):
     dose_mg: Mapped[float]
     bsa_used: Mapped[float]
     equiv_dose_mg_m2: Mapped[float]
+    status: Mapped[str] = mapped_column(default="ACTIVE")
+    ordered_by: Mapped[str | None] = mapped_column(default=None)
+    override_reason: Mapped[str | None] = mapped_column(default=None)
+    voided_by: Mapped[str | None] = mapped_column(default=None)
+    void_reason: Mapped[str | None] = mapped_column(default=None)
+    voided_at: Mapped[str | None] = mapped_column(default=None)
