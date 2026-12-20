@@ -89,7 +89,6 @@
   - 以 `pytest`（`fixture`、`parametrize`、`raises`）搭配隔離暫存 SQLite 資料庫撰寫 **52 項單元與整合測試**，涵蓋領域演算法、臨床安全規則、RBAC 權限與稽核軌跡，並以 `Ruff` 維持零警告與統一排版。
 
 ---
-
 ## 專案目錄結構
 
 ```text
@@ -97,30 +96,33 @@ anthracycline_monitor/
 ├── pyproject.toml                       # uv 套件管理、FastAPI 入口、Ruff 與 Pytest 設定
 ├── uv.lock                              # 鎖定相依版本（確保環境 100% 可重現）
 ├── app.py                               # Streamlit 五大分頁前端介面
+├── .streamlit/
+│   └── config.toml                      # Streamlit 主題配色設定
 ├── assets/
 │   └── style.css                        # 全站燕麥奶 × 松石綠主題與語意提示框樣式
+├── frontend/                            # 院內 SSO 靜態登入入口頁面（HTML / CSS / JS）
 ├── scripts/
 │   └── start_system.py                  # 一鍵同時啟動 FastAPI 後端與 Streamlit 前端
 ├── tests/
 │   ├── conftest.py                      # 隔離暫存 SQLite 與雙角色測試憑證 Fixture
 │   ├── test_domain.py                   # domain/ 純 Python 臨床核心單元測試
+│   ├── test_auth_api.py                 # SSO 登入、工作階段與帳號認證 API 測試
 │   ├── test_clinical_api.py             # /api/v1 臨床開藥、四級風險與高齡限縮整合測試
 │   └── test_v2_clinical_security.py     # RBAC、軟作廢、7 天補登、密碼撤銷與稽核日誌測試
 └── src/
     └── anthracycline_monitor/
         ├── __init__.py                  # 控管套件公開匯出介面 (__all__)
-        ├── core/                        # 核心基礎設施（config / database / dependencies / security）
+        ├── core/                        # 核心基礎設施（config / database / dependencies / security / exception_handlers）
         ├── domain/                      # 臨床領域核心（exceptions / calculators / dose_profile / risk_policy / decorators）
-        ├── models.py                    # SQLAlchemy ORM 資料表定義
-        ├── schemas.py                   # Pydantic 輸入驗證與輸出模型
+        ├── models/                      # SQLAlchemy ORM 資料表定義（patients / administrations / users / audit）
+        ├── schemas/                     # Pydantic 輸入驗證與輸出模型（auth / clinical / patient / audit）
         ├── data_loader.py               # 初始化 5 種藥物規則、測試帳號與 6 位臨床 Demo 個案
         ├── services/                    # 應用服務層（臨床計算、帳號安全、稽核日誌寫入）
         ├── routers/                     # FastAPI /api/v1 路由群組（認證、臨床、病人、藥物、稽核）
         ├── api_client.py                # Streamlit 專用 HTTP Client
         └── main.py                      # FastAPI 應用程式主入口與登入靜態頁掛載
-
+```
 ---
-
 ## 快速啟動指南
 
 ### 1. 重建可重現環境
@@ -144,9 +146,13 @@ uv run fastapi run
 ```
 
 **終端機 2 — 啟動 Streamlit 前端**（操作介面：`http://localhost:8501`）：
-
 ```bash
 uv run streamlit run app.py
+```
+
+**一鍵啟動系統（建議）**
+```bash
+uv run python scripts/start_system.py
 ```
 
 ---
