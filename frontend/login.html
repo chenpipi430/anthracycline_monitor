@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>院內單一登入｜Anthracycline 心臟毒性監測系統</title>
+    <link rel="stylesheet" href="/web/css/tokens.css?v=2" />
+    <link rel="stylesheet" href="/web/css/base.css?v=2" />
+    <link rel="stylesheet" href="/web/css/login.css?v=2" />
+</head>
+<body class="login-body">
+    <main class="login-shell">
+        <section class="login-brand-panel">
+            <div>
+                <span class="sso-kicker">TAIPEI VGH · CARDIO-ONCOLOGY SSO</span>
+                <h1>Anthracycline 終生累積劑量與心臟毒性監測系統</h1>
+                <p>
+                    整合台北榮總 550 mg/m² 終生上限標準、70 歲以上高齡 450 mg/m²
+                    自動限縮，以及 250 / 400 mg/m² 心臟超音波監測決策路徑。
+                </p>
+                <ul class="login-checklist">
+                    <li>✓ 5 種心臟毒性藥物 Doxorubicin 等效自動換算</li>
+                    <li>✓ 30 秒一次性授權碼自動交握，登入即直達臨床工作區</li>
+                    <li>✓ 開藥前非破壞性模擬與 HTTP 409 超標防護</li>
+                </ul>
+            </div>
+            <small style="opacity: 0.8;">醫療資訊系統單一登入服務 v1.0</small>
+        </section>
+
+        <section class="login-form-panel">
+            <h2>醫護人員身分驗證</h2>
+            <p class="login-subtitle">驗證通過後將自動安全進入臨床監測介面</p>
+
+            <div id="loginError" class="alert-box"></div>
+
+            <form id="loginForm">
+                <div class="form-field">
+                    <label for="username">帳號（Username）</label>
+                    <input
+                        id="username"
+                        class="text-input"
+                        type="text"
+                        placeholder="請輸入院內帳號，例如 dr_chen"
+                        required
+                    />
+                </div>
+                <div class="form-field">
+                    <label for="password">密碼（Password）</label>
+                    <input
+                        id="password"
+                        class="text-input"
+                        type="password"
+                        placeholder="請輸入密碼"
+                        required
+                    />
+                </div>
+                <button id="loginSubmitBtn" type="submit" class="btn-login-submit">
+                    登入並進入臨床監測系統
+                </button>
+            </form>
+
+            <div class="demo-box">
+                <span class="login-subtitle">Demo 測試帳號（點擊一鍵帶入）：</span>
+                <div class="demo-btn-group">
+                    <button type="button" class="btn-demo-fill" data-demo-user="dr_chen">
+                        腫瘤科 陳醫師
+                    </button>
+                    <button type="button" class="btn-demo-fill" data-demo-user="admin_sys">
+                        資訊管理員
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/web/js/pages/loginPage.js"></script>
+</body>
+</html>

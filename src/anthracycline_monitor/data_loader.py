@@ -5,26 +5,60 @@ from datetime import date, timedelta
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from anthracycline_monitor.database import Base, SessionLocal, engine
+from anthracycline_monitor.core.database import Base, SessionLocal, engine
+from anthracycline_monitor.core.security import hash_password
 from anthracycline_monitor.domain import (
     MostellerCalculator,
     calculate_equivalent_dose,
 )
 from anthracycline_monitor.models import (
     Administration,
+    AuditLog,
     BodyMeasurement,
     DrugRule,
     Patient,
+    UserAccount,
 )
+
+
+def _birth_date_for_age(today: date, years: int) -> str:
+    """Compute an ISO birth date that yields the exact given age on today."""
+    target_year = today.year - years
+    try:
+        return today.replace(year=target_year).isoformat()
+    except ValueError:
+        return date(target_year, 2, 28).isoformat()
 
 
 def seed_database(db: Session, reset: bool = True) -> None:
     """Populate 5 VGH cardiotoxic drug rules and 6 representative patients."""
     if reset:
+        db.execute(delete(AuditLog))
         db.execute(delete(Administration))
         db.execute(delete(BodyMeasurement))
         db.execute(delete(Patient))
         db.execute(delete(DrugRule))
+        db.execute(delete(UserAccount))
+
+        users = [
+            UserAccount(
+                username="dr_chen",
+                password_hash=hash_password("123456"),
+                display_name="陳醫師",
+                role="腫瘤內科主治醫師",
+                role_code="physician",
+                department="血液腫瘤科",
+            ),
+            UserAccount(
+                username="admin_sys",
+                password_hash=hash_password("123456"),
+                display_name="系統管理員",
+                role="資訊系統管理員",
+                role_code="admin",
+                department="資訊部",
+            ),
+        ]
+        db.add_all(users)
         db.commit()
 
     today = date.today()
@@ -78,15 +112,30 @@ def seed_database(db: Session, reset: bool = True) -> None:
 
     drug_factors = {drug.drug_code: drug.equiv_factor for drug in drugs}
 
-    # 2. 六位代表性臨床個案
+    # 2. 六位代表性臨床個案（改存出生年月日，由系統即時計算實歲）
     patients = [
-        Patient(patient_id="P001", name="林雅婷", age=52, sex="F"),
-        Patient(patient_id="P002", name="陳建宏", age=64, sex="M"),
-        Patient(patient_id="P003", name="張淑芬", age=58, sex="F"),
+        Patient(
+            patient_id="P001",
+            name="林雅婷",
+            birth_date=_birth_date_for_age(today, 52),
+            sex="F",
+        ),
+        Patient(
+            patient_id="P002",
+            name="陳建宏",
+            birth_date=_birth_date_for_age(today, 64),
+            sex="M",
+        ),
+        Patient(
+            patient_id="P003",
+            name="張淑芬",
+            birth_date=_birth_date_for_age(today, 58),
+            sex="F",
+        ),
         Patient(
             patient_id="P004",
             name="王志明",
-            age=45,
+            birth_date=_birth_date_for_age(today, 45),
             sex="M",
             custom_moderate_limit=150.0,
             custom_high_limit=200.0,
@@ -96,14 +145,14 @@ def seed_database(db: Session, reset: bool = True) -> None:
         Patient(
             patient_id="P005",
             name="劉明哲",
-            age=62,
+            birth_date=_birth_date_for_age(today, 62),
             sex="M",
             risk_note="新收案，尚未登錄身高體重",
         ),
         Patient(
             patient_id="P006",
             name="吳秀蘭",
-            age=74,
+            birth_date=_birth_date_for_age(today, 74),
             sex="F",
             risk_note="70 歲以上高齡患者，系統自動套用 450 mg/m^2 上限",
         ),
@@ -170,12 +219,10 @@ def seed_database(db: Session, reset: bool = True) -> None:
 
     # 4. 歷史給藥紀錄（單次劑量依指導單張 60–75 mg/m^2）
     raw_admins = [
-        # P001 (52歲): 4 次 DOX 100 mg -> 253.56 mg/m^2 (MODERATE: 觸發 250 心超提醒)
         ("A001", "P001", "DOX", 90, 100.0, bsa_p1),
         ("A002", "P001", "DOX", 69, 100.0, bsa_p1),
         ("A003", "P001", "DOX", 48, 100.0, bsa_p1),
         ("A004", "P001", "DOX", 27, 100.0, bsa_p1),
-        # P002 (64歲): 7 次 DOX 130 mg -> 483.98 mg/m^2 (HIGH: 400~550)
         ("A005", "P002", "DOX", 150, 130.0, bsa_p2),
         ("A006", "P002", "DOX", 129, 130.0, bsa_p2),
         ("A007", "P002", "DOX", 108, 130.0, bsa_p2),
@@ -183,7 +230,6 @@ def seed_database(db: Session, reset: bool = True) -> None:
         ("A009", "P002", "DOX", 66, 130.0, bsa_p2),
         ("A010", "P002", "DOX", 45, 130.0, bsa_p2),
         ("A011", "P002", "DOX", 24, 130.0, bsa_p2),
-        # P003 (58歲): 5 DOX + 3 EPI -> 558.67 mg/m^2 (CRITICAL >= 550)
         ("A012", "P003", "DOX", 170, 120.0, bsa_p3),
         ("A013", "P003", "DOX", 149, 120.0, bsa_p3),
         ("A014", "P003", "DOX", 128, 120.0, bsa_p3),
@@ -192,11 +238,9 @@ def seed_database(db: Session, reset: bool = True) -> None:
         ("A017", "P003", "EPI", 65, 160.0, bsa_p3),
         ("A018", "P003", "EPI", 44, 160.0, bsa_p3),
         ("A019", "P003", "EPI", 23, 160.0, bsa_p3),
-        # P004 (45歲, 胸放 150/200/250): 3 DOX 135 mg -> 216.48 mg/m^2 (HIGH)
         ("A020", "P004", "DOX", 100, 135.0, bsa_p4),
         ("A021", "P004", "DOX", 79, 135.0, bsa_p4),
         ("A022", "P004", "DOX", 58, 135.0, bsa_p4),
-        # P006 (74歲, 自動 250/400/450): 6 DOX 105 mg -> 413.16 mg/m^2 (HIGH)
         ("A023", "P006", "DOX", 130, 105.0, bsa_p6),
         ("A024", "P006", "DOX", 109, 105.0, bsa_p6),
         ("A025", "P006", "DOX", 88, 105.0, bsa_p6),
@@ -218,6 +262,8 @@ def seed_database(db: Session, reset: bool = True) -> None:
                 bsa,
                 drug_factors[code],
             ),
+            status="ACTIVE",
+            ordered_by="dr_chen",
         )
         for admin_id, pid, code, days_ago, dose_mg, bsa in raw_admins
     ]

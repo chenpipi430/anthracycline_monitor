@@ -1,0 +1,517 @@
+/* =========================================================
+   Warm Oat Milk × Nordic Slate Pine-Teal Clinical Theme
+   ========================================================= */
+:root {
+    --oat-bg: #f6f3ec;
+    --oat-sidebar: #fcfbf8;
+    --oat-surface: #ffffff;
+    --oat-border: #e5dfd3;
+    --oat-border-strong: #d5cdc0;
+    --pine-primary: #24464c;
+    --pine-dark: #183136;
+    --pine-soft: #e8efef;
+    --text-main: #1f2421;
+    --text-muted: #5f6562;
+    --shadow-soft: 0 2px 10px rgba(31, 36, 33, 0.04);
+    --shadow-hero: 0 14px 32px rgba(24, 49, 54, 0.16);
+}
+
+/* 隱藏多餘的 Deploy 按鈕與頂部彩虹裝飾線（保留側邊欄收合按鈕） */
+[data-testid="stDecoration"],
+.stDeployButton,
+[data-testid="stAppDeployButton"],
+footer {
+    display: none !important;
+}
+
+header[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* 主畫布與側邊欄底色 */
+[data-testid="stAppViewContainer"] {
+    background-color: var(--oat-bg);
+    color: var(--text-main);
+    font-family: "Inter", "Segoe UI", "Microsoft JhengHei", sans-serif;
+}
+
+[data-testid="stSidebar"] {
+    background-color: var(--oat-sidebar);
+    border-right: 1px solid var(--oat-border);
+}
+
+[data-testid="stSidebar"] > div:first-child {
+    padding-top: 1.4rem;
+}
+
+.block-container {
+    padding-top: 1.8rem;
+    padding-bottom: 3rem;
+    max-width: 1320px;
+}
+
+/* === 頂部松石青灰 Hero 橫幅（俐落無波形、微建築霧光） === */
+.clinical-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            circle at 92% 18%,
+            rgba(186, 214, 214, 0.18) 0%,
+            rgba(186, 214, 214, 0) 48%
+        ),
+        linear-gradient(125deg, #1b363b 0%, #24464c 58%, #2e575e 100%);
+    color: #ffffff;
+    border-radius: 18px;
+    padding: 2rem 2.3rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-hero);
+}
+
+.clinical-hero-badge {
+    display: inline-block;
+    padding: 0.24rem 0.78rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #dceaea;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+}
+
+.clinical-hero h1 {
+    font-size: 1.78rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #ffffff !important;
+    margin: 0 0 0.45rem 0;
+    line-height: 1.3;
+}
+
+.clinical-hero p {
+    font-size: 0.92rem;
+    color: #d6e3e3;
+    margin: 0;
+    max-width: 780px;
+    line-height: 1.6;
+}
+
+/* === 側邊欄：醫師名片卡片 === */
+.clinician-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--oat-surface);
+    border: 1px solid var(--oat-border);
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 0.75rem;
+    box-shadow: var(--shadow-soft);
+}
+
+.clinician-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--pine-primary);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.clinician-name {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.25;
+}
+
+.clinician-role {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+}
+
+/* === 側邊欄：標題與四級風險門檻卡片 === */
+.sidebar-section-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--pine-primary);
+    margin: 0.2rem 0 0.65rem 0;
+}
+
+.risk-legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.risk-legend-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    background: var(--oat-surface);
+    border: 1px solid var(--oat-border);
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    line-height: 1.45;
+}
+
+.risk-legend-item small {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+}
+
+.risk-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-top: 0.34rem;
+    flex-shrink: 0;
+}
+
+.dot-safe { background-color: #16a34a; }
+.dot-moderate { background-color: #2563eb; }
+.dot-high { background-color: #ea580c; }
+.dot-critical { background-color: #dc2626; }
+
+/* === 分頁導覽列（Tabs） === */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--oat-border);
+    padding-bottom: 0.25rem;
+    margin-bottom: 1.2rem;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: transparent;
+    border-radius: 8px 8px 0 0;
+    padding: 0.55rem 0.95rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    color: var(--pine-primary);
+    background-color: rgba(36, 70, 76, 0.05);
+}
+
+.stTabs [aria-selected="true"] {
+    color: var(--pine-primary) !important;
+    font-weight: 800 !important;
+}
+
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: var(--pine-primary) !important;
+    height: 3px !important;
+    border-radius: 3px;
+}
+
+/* === KPI 指標卡（st.metric） === */
+[data-testid="stMetric"] {
+    background: var(--oat-surface);
+    border: 1px solid #d5cdc0;
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(36, 70, 76, 0.08);
+}
+
+[data-testid="stMetricLabel"] {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] > div {
+    font-size: 1.45rem !important;
+    font-weight: 400 !important;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+/* === 按鈕、表單與輸入框 === */
+.stButton > button,
+.stLinkButton > a,
+.stFormSubmitButton > button {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    transition: all 0.18s ease !important;
+}
+
+.stButton > button[kind="secondary"],
+.stLinkButton > a {
+    background-color: var(--oat-surface) !important;
+    border: 1px solid var(--oat-border-strong) !important;
+    color: var(--text-main) !important;
+}
+
+.stButton > button[kind="secondary"]:hover,
+.stLinkButton > a:hover {
+    border-color: var(--pine-primary) !important;
+    color: var(--pine-primary) !important;
+    background-color: var(--pine-soft) !important;
+}
+
+.stButton > button[kind="primary"],
+.stFormSubmitButton > button {
+    background-color: var(--pine-primary) !important;
+    border: 1px solid var(--pine-primary) !important;
+    color: #ffffff !important;
+}
+
+.stButton > button[kind="primary"]:hover,
+.stFormSubmitButton > button:hover {
+    background-color: var(--pine-dark) !important;
+    border-color: var(--pine-dark) !important;
+}
+
+/* 下拉選單與文字輸入框 */
+[data-baseweb="select"] > div,
+[data-baseweb="input"] > div,
+[data-baseweb="textarea"] > div {
+    background-color: var(--oat-surface) !important;
+    border-color: var(--oat-border-strong) !important;
+    border-radius: 10px !important;
+}
+
+/* 表格與表單容器 */
+/* === 表格：無外層白框，但外圍邊框清楚 === */
+[data-testid="stDataFrame"] {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+[data-testid="stDataFrame"] > div {
+    border: 1.5px solid #b8afa2 !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+}
+
+[data-testid="stForm"] {
+    background: var(--oat-surface);
+    border: 1.5px solid #cfc7ba;
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow-soft);
+}
+
+/* === 折疊面板（st.expander）：霧松石淺底 + 清楚框線 === */
+[data-testid="stExpander"] {
+    background-color: var(--oat-surface) !important;
+    border: 1.5px solid #b8afa2 !important;
+    border-radius: 12px !important;
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+}
+
+[data-testid="stExpander"] details {
+    border: none !important;
+    background-color: var(--oat-surface) !important;
+}
+
+[data-testid="stExpander"] summary {
+    background-color: #eef3f3 !important;
+    color: var(--pine-primary) !important;
+    font-weight: 600 !important;
+    padding: 0.75rem 1rem !important;
+    transition: background-color 0.18s ease;
+}
+
+[data-testid="stExpander"] summary:hover {
+    background-color: #e0eaeb !important;
+}
+
+[data-testid="stExpander"] details[open] > summary {
+    border-bottom: 1.5px solid #cfc7ba !important;
+}
+
+/* === 單一病患與開藥模擬：語意風險提示卡 === */
+.risk-card {
+    background: var(--oat-surface);
+    border: 1px solid var(--oat-border);
+    border-left: 5px solid var(--pine-primary);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 0.75rem 0 1.1rem 0;
+    box-shadow: var(--shadow-soft);
+}
+
+.risk-card-header {
+    font-size: 0.98rem;
+    font-weight: 800;
+    margin-bottom: 0.35rem;
+}
+
+.risk-card-body {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    line-height: 1.6;
+}
+
+.risk-card-safe {
+    border-left-color: #16a34a;
+    background: #f5fbf7;
+}
+.risk-card-safe .risk-card-header { color: #166534; }
+
+.risk-card-moderate {
+    border-left-color: #2563eb;
+    background: #f4f8ff;
+}
+.risk-card-moderate .risk-card-header { color: #1e40af; }
+
+.risk-card-high {
+    border-left-color: #ea580c;
+    background: #fff9f2;
+}
+.risk-card-high .risk-card-header { color: #9a3412; }
+
+.risk-card-critical {
+    border-left-color: #dc2626;
+    background: #fef5f5;
+}
+.risk-card-critical .risk-card-header { color: #991b1b; }
+
+/* 彈出視窗與分隔線 */
+[data-testid="stDialog"] [role="dialog"] {
+    background-color: var(--oat-sidebar);
+    border: 1px solid var(--oat-border);
+    border-radius: 16px;
+}
+
+hr {
+    border-color: var(--oat-border) !important;
+}
+
+/* === 側邊欄：登出按鈕配色（深松石綠底 × 白字，懸停變淺綠） === */
+.st-key-sidebar_logout_btn .stButton > button[kind="secondary"],
+.st-key-sidebar_logout_btn [data-testid="stBaseButton-secondary"] {
+    background-color: #24464c !important;
+    border: 1px solid #24464c !important;
+    color: #ffffff !important;
+}
+
+.st-key-sidebar_logout_btn .stButton > button[kind="secondary"] p,
+.st-key-sidebar_logout_btn [data-testid="stBaseButton-secondary"] p {
+    color: #ffffff !important;
+}
+
+.st-key-sidebar_logout_btn .stButton > button[kind="secondary"]:hover,
+.st-key-sidebar_logout_btn [data-testid="stBaseButton-secondary"]:hover {
+    background-color: #4a7c84 !important;
+    border-color: #4a7c84 !important;
+    color: #ffffff !important;
+}
+
+.st-key-sidebar_logout_btn .stButton > button[kind="secondary"]:hover p,
+.st-key-sidebar_logout_btn [data-testid="stBaseButton-secondary"]:hover p {
+    color: #ffffff !important;
+}
+
+/* =========================================================
+   全站 Alert 提示框語意配色（燕麥奶 × 松石綠 × 淺草綠 × 酒紅）
+   ========================================================= */
+
+/* 1. st.info（原藍色 → 呼應 #24464C 的冷調霧青綠） */
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]),
+div[data-testid="stAlert"] div[role="alert"]:has([data-testid="stAlertContentInfo"]),
+div[data-testid="stAlert"] [data-baseweb="notification"]:has([data-testid="stAlertContentInfo"]) {
+    background-color: #EBF1F1 !important;
+    color: #1F3B40 !important;
+    border: 1px solid #B7CBCB !important;
+    border-left: 4px solid #24464C !important;
+    border-radius: 10px !important;
+}
+
+div[data-testid="stAlertContentInfo"],
+div[data-testid="stAlertContentInfo"] p,
+div[data-testid="stAlertContentInfo"] span,
+div[data-testid="stAlertContentInfo"] a {
+    color: #1F3B40 !important;
+}
+
+div[data-testid="stAlertContentInfo"] code {
+    background-color: #DCE7E7 !important;
+    color: #1F3B40 !important;
+}
+
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) svg,
+div[data-testid="stAlert"] div[role="alert"]:has([data-testid="stAlertContentInfo"]) svg {
+    fill: #24464C !important;
+    color: #24464C !important;
+}
+
+/* 2. st.success（原綠色 → 柔和淺草綠／鼠尾草綠，與冷青綠拉開層次） */
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]),
+div[data-testid="stAlert"] div[role="alert"]:has([data-testid="stAlertContentSuccess"]),
+div[data-testid="stAlert"] [data-baseweb="notification"]:has([data-testid="stAlertContentSuccess"]) {
+    background-color: #EDF6EE !important;
+    color: #1C4B2F !important;
+    border: 1px solid #B4D6BC !important;
+    border-left: 4px solid #2F7D4E !important;
+    border-radius: 10px !important;
+}
+
+div[data-testid="stAlertContentSuccess"],
+div[data-testid="stAlertContentSuccess"] p,
+div[data-testid="stAlertContentSuccess"] span {
+    color: #1C4B2F !important;
+}
+
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) svg,
+div[data-testid="stAlert"] div[role="alert"]:has([data-testid="stAlertContentSuccess"]) svg {
+    fill: #2F7D4E !important;
+    color: #2F7D4E !important;
+}
+
+/* 3. st.error（原亮紅 → 勃根地酒紅色，用於 ERROR 與 HTTP 409 阻擋） */
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]),
+div[data-testid="stAlert"] div[role="alert"]:has([data-testid="stAlertContentError"]),
+div[data-testid="stAlert"] [data-baseweb="notification"]:has([data-testid="stAlertContentError"]) {
+    background-color: #F8ECEE !important;
+    color: #5C1420 !important;
+    border: 1px solid #DFB4BC !important;
+    border-left: 4px solid #7A1F2B !important;
+    border-radius: 10px !important;
+}
+
+div[data-testid="stAlertContentError"],
+div[data-testid="stAlertContentError"] p,
+div[data-testid="stAlertContentError"] span {
+    color: #5C1420 !important;
+}
+
+div[data-testid="stAlertContentError"] code {
+    background-color: #EED8DC !important;
+    color: #5C1420 !important;
+}
+
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) svg,
+div[data-testid="stAlert"] div[role="alert"]:has([data-testid="stAlertContentError"]) svg {
+    fill: #7A1F2B !important;
+    color: #7A1F2B !important;
+}

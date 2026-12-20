@@ -1,23 +1,18 @@
-"""Database engine, session factory, and FastAPI dependency."""
+"""SQLAlchemy engine, session factory, and database dependency."""
 
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-DATABASE_URL = "sqlite:///anthracycline.db"
+from anthracycline_monitor.core.config import DATABASE_URL
 
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False},
-    echo=False,
 )
 
-SessionLocal = sessionmaker(
-    bind=engine,
-    autoflush=False,
-    autocommit=False,
-)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
 class Base(DeclarativeBase):
@@ -25,7 +20,7 @@ class Base(DeclarativeBase):
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Yield a database session and ensure it closes after each request."""
+    """Yield a database session per request and guarantee cleanup."""
     db = SessionLocal()
     try:
         yield db
